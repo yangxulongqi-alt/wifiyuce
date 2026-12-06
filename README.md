@@ -2,7 +2,8 @@
 
 一套在 Android 设备上完全离线运行的 Wi-Fi 指纹楼层定位应用：采集 Wi-Fi 指纹、训练 KNN 楼层模型、实时识别楼层与相对高度，并通过 UDP / HTTP 把定位结果上报给机器人主控。
 
-> 当前进度：第一至第五阶段已完成并经过真机验证，第六阶段（完整 APK 验收）进行中。
+> 当前进度：第一至第五阶段已完成并经过真机验证，第六阶段（完整 APK 验收）进行中。  
+> 下载最新 Debug APK：[wifiyuce-v0.1.0-debug.apk](https://github.com/yangxulongqi-alt/wifiyuce/releases/download/v0.1.0-debug/wifiyuce-v0.1.0-debug.apk)（7.3 MB，Android 8.0+，Debug 构建）
 
 ## 功能概览
 
