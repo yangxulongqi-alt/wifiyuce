@@ -183,16 +183,181 @@ adb shell am start -n com.wifidiag.fingerprint/.MainActivity
 
 ## 数据与上报格式
 
-### 本地数据表
+### 数据关系
 
-| 表 | 作用 |
-|---|---|
-| `fingerprint_point` | 采集点与楼层 |
-| `fingerprint_sample` | 每次扫描保存的样本 |
-| `fingerprint_sample_ap` | 样本中的 BSSID / RSSI 明细 |
-| `model_info` | 模型元数据与版本 |
-| `inference_record` | 实时定位历史 |
-| `report_log` | UDP / HTTP 上报日志 |
+```text
+fingerprint_point (1)
+  └── fingerprint_sample (N)          一次完整扫描 = 一个样本
+        └── fingerprint_sample_ap (N) 一个样本包含多个 AP 观测
+
+model_info ───────────────► files/models/knn-vN.json
+inference_record / report_log（独立的历史与日志表）
+```
+
+采集点、样本、AP 明细构成 `1:N:N` 关系；删除采集点会级联删除其样本和 AP 明细。
+
+### 指纹表结构
+
+#### `fingerprint_point`（采集点）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | INTEGER PK | 自增主键 |
+| `name` | TEXT | 采集点名称 |
+| `floor_num` | INTEGER | 楼层标签，支持负楼层；导入时按 `(name, floor_num)` 合并 |
+| `x` / `y` / `z` | REAL，可空 | 可选坐标，当前采集流程不强制填写 |
+| `description` | TEXT | 备注，默认空字符串 |
+| `created_at` / `updated_at` | INTEGER | Unix 毫秒时间戳 |
+
+索引：`idx_point_floor(floor_num)`。
+
+#### `fingerprint_sample`（一次扫描样本）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | INTEGER PK | 自增主键 |
+| `point_id` | INTEGER FK | 指向 `fingerprint_point.id`，`ON DELETE CASCADE` |
+| `floor_num` | INTEGER | 保存时的楼层快照，便于按楼层查询；修改采集点楼层时同步更新 |
+| `scan_timestamp` | INTEGER | 系统扫描批次时间戳，单位微秒（`ScanResult.timestamp`） |
+| `collected_at` | INTEGER | 采集入库时间，Unix 毫秒 |
+| `device_id` | TEXT | 采集设备标识，默认空 |
+| `ap_count` | INTEGER | 本批次包含的 AP 数量 |
+
+约束：`UNIQUE(point_id, scan_timestamp)`，同一采集点重复收到同一扫描批次时不会重复入库。  
+索引：`point_id`、`collected_at`、`scan_timestamp`。
+
+#### `fingerprint_sample_ap`（AP 观测明细）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | INTEGER PK | 自增主键 |
+| `sample_id` | INTEGER FK | 指向 `fingerprint_sample.id`，`ON DELETE CASCADE` |
+| `bssid` | TEXT | 大写 BSSID，是特征与匹配的主键 |
+| `ssid` | TEXT | 仅用于界面展示；可能隐藏或重名，不参与匹配 |
+| `rssi` | INTEGER | 信号强度，单位 dBm |
+| `frequency` | INTEGER | 频率，单位 MHz |
+| `ap_timestamp` | INTEGER | 单个 AP 的扫描时间戳，单位微秒 |
+
+索引：`sample_id`、`bssid`。同一批次内若出现重复 BSSID，只保留 RSSI 最强的一条。
+
+#### 其他表
+
+| 表 | 关键字段 | 作用 |
+|---|---|---|
+| `model_info` | `version`、`parameters_json`、`sample_count`、`feature_count`、`accuracy`、`model_file` | 模型元数据；模型主体保存在 `files/models/knn-vN.json` |
+| `inference_record` | `predicted_floor`、`estimated_height`、`match_score`、`matched_ap_count`、`status`、`inferred_at` | 每次实时定位结果 |
+| `report_log` | `protocol`、`target`、`success`、`message`、`latency_ms`、`reported_at` | UDP / HTTP 上报日志 |
+
+### 单条指纹样本示例
+
+指纹库导出的 JSON 采用 `wifidiag-fingerprint` 格式，一条样本结构如下：
+
+```json
+{
+  "format": "wifidiag-fingerprint",
+  "version": 1,
+  "exportedAt": 1796480000000,
+  "points": [
+    {
+      "name": "F23-01",
+      "floorNum": 23,
+      "x": null,
+      "y": null,
+      "z": null,
+      "description": "",
+      "createdAt": 1796470000000,
+      "updatedAt": 1796470000000,
+      "samples": [
+        {
+          "scanTimestamp": 123456789012,
+          "collectedAt": 1796480000000,
+          "deviceId": "device-001",
+          "apCount": 3,
+          "aps": [
+            {
+              "bssid": "AA:BB:CC:DD:EE:01",
+              "ssid": "AP-1",
+              "rssi": -45,
+              "frequency": 2437,
+              "apTimestamp": 123456789000
+            },
+            {
+              "bssid": "AA:BB:CC:DD:EE:02",
+              "ssid": "AP-2",
+              "rssi": -67,
+              "frequency": 5180,
+              "apTimestamp": 123456789010
+            },
+            {
+              "bssid": "AA:BB:CC:DD:EE:03",
+              "ssid": "",
+              "rssi": -82,
+              "frequency": 2412,
+              "apTimestamp": 123456789020
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `scanTimestamp` / `apTimestamp`：系统扫描时间戳，微秒；
+- `collectedAt` / `exportedAt`：Unix 毫秒；
+- `floorNum`：楼层标签，不要求连续；
+- `bssid` 统一转大写，导入时会校验格式与 RSSI 范围。
+
+### 特征向量与模型结构
+
+训练时不会直接使用原始样本，而是先构建统一特征空间：
+
+1. 以 **BSSID** 为特征键，而不是 SSID；
+2. 汇总训练样本中出现过的全部 BSSID，得到 `features` 列表；
+3. 可选按 `minFeatureAppearance` 过滤出现次数过少的 AP；
+4. 每个样本转换为与 `features` 等长的 `double[]`，按 BSSID 填入 RSSI；
+5. 该样本未观测到的 AP 记为 `NaN`，在模型 JSON 中序列化为 `null`。
+
+模型文件采用 `wifidiag-knn-model` 格式，核心结构如下：
+
+```json
+{
+  "format": "wifidiag-knn-model",
+  "formatVersion": 1,
+  "modelVersion": 11,
+  "algorithm": "weighted-knn",
+  "trainedAt": 1796480000000,
+  "config": {
+    "k": 5,
+    "missingPenalty": 400.0,
+    "minCommonAp": 8,
+    "maxDistance": 30.0,
+    "minMatchScore": 0.6,
+    "featureFilterEnabled": false,
+    "minFeatureAppearance": 2,
+    "weightMode": "inverse"
+  },
+  "features": [
+    "AA:BB:CC:DD:EE:01",
+    "AA:BB:CC:DD:EE:02"
+  ],
+  "labels": [23, 23],
+  "vectors": [
+    {
+      "label": 23,
+      "pointId": 3,
+      "groupKey": "3#0",
+      "values": [-45, null]
+    }
+  ]
+}
+```
+
+- `label`：楼层标签；
+- `pointId`：来源采集点；
+- `groupKey`：`采集点ID#会话序号`，同一采集点内两帧间隔超过 5 分钟视为新的采集会话，用于按组划分训练集 / 测试集，避免同组数据泄漏；
+- `values`：与 `features` 一一对应，`null` 表示该样本未观测到该 BSSID；
+- 完整文件中的 `report` 还包含混淆矩阵、各楼层准确率、测试明细与覆盖警告。
 
 ### 上报 JSON
 
