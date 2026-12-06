@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="8dp">
+
+    <TextView
+        android:id="@+id/txt_report_log_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:lineSpacingExtra="3dp"
+        android:text="@string/report_logs_empty"
+        android:textColor="@color/text_secondary"
+        android:textIsSelectable="true"
+        android:textSize="11sp" />
+</ScrollView>

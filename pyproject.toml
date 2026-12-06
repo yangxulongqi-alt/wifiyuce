@@ -1,0 +1,23 @@
+[project]
+name = "wifi-fingerprint"
+version = "0.1.0"
+description = "Android Wi-Fi fingerprint positioning"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "flet==1.1.4",
+    "pyjnius==1.9.0; platform_system == 'Android'",
+    "pyjnius-android==1.0.0; platform_system == 'Android'",
+]
+
+[tool.flet.app]
+path = "src"
+
+[tool.flet.android.dev_packages]
+pyjnius-android = "packages/pyjnius_android"
+
+[tool.flet.android.permission]
+"android.permission.ACCESS_FINE_LOCATION" = true
+"android.permission.ACCESS_COARSE_LOCATION" = true
+"android.permission.ACCESS_WIFI_STATE" = true
+"android.permission.CHANGE_WIFI_STATE" = true
+"android.permission.INTERNET" = true

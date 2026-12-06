@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_home"
+        android:title="@string/nav_home" />
+    <item
+        android:id="@+id/nav_fingerprint"
+        android:icon="@drawable/ic_database"
+        android:title="@string/nav_fingerprint" />
+    <item
+        android:id="@+id/nav_training"
+        android:icon="@drawable/ic_model"
+        android:title="@string/nav_training" />
+    <item
+        android:id="@+id/nav_inference"
+        android:icon="@drawable/ic_location"
+        android:title="@string/nav_inference" />
+</menu>

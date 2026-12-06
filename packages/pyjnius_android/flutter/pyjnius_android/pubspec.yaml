@@ -1,0 +1,17 @@
+name: pyjnius_android
+description: Bundles the Java invocation handler required by Pyjnius.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.7.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flet: 1.1.4
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: org.jnius
+        ffiPlugin: true
