@@ -63,6 +63,20 @@
 | 模型训练 | 参数设置、训练、评估与模型重载 |
 | 实时定位 | 实时楼层 / 高度、定位设置、网络上报 |
 
+## 架构与流程
+
+### 系统架构
+
+![系统架构](docs/images/architecture.png)
+
+### 使用流程
+
+![使用流程](docs/images/workflow.png)
+
+### 定位流程
+
+![定位流程](docs/images/pipeline.png)
+
 ## 技术栈
 
 | 项目 | 说明 |
