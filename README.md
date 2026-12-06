@@ -2,8 +2,7 @@
 
 一套在 Android 设备上完全离线运行的 Wi-Fi 指纹楼层定位应用：采集 Wi-Fi 指纹、训练 KNN 楼层模型、实时识别楼层与相对高度，并通过 UDP / HTTP 把定位结果上报给机器人主控。
 
-> 当前进度：第一至第五阶段已完成并经过真机验证，第六阶段（完整 APK 验收）进行中。  
-> 最新进展见 [20261205进展.md](20261205进展.md)，需求文档见 [20261205v1.2.md](20261205v1.2.md)。
+> 当前进度：第一至第五阶段已完成并经过真机验证，第六阶段（完整 APK 验收）进行中。
 
 ## 功能概览
 
@@ -93,8 +92,6 @@ wifiyuce/
 ├── src/                         # 早期 Python / Flet 原型（非 Android 构建所需）
 ├── tests/                       # 早期 Python 原型测试
 ├── packages/                    # 早期 pyjnius-android 扩展
-├── 20261205v1.2.md              # 需求文档
-├── 20261205进展.md              # 开发进展报告
 ├── pyproject.toml               # 早期 Python 原型依赖
 └── README.md
 ```
@@ -206,11 +203,13 @@ adb shell am start -n com.wifidiag.fingerprint/.MainActivity
 - 为便于局域网联调，当前允许 HTTP 明文流量；正式部署可改为 HTTPS 或限制目标地址；
 - 当前仓库未附带开源许可证，如需对外发布请先补充 `LICENSE`。
 
-## 文档
+## 致谢
 
-- [需求文档](20261205v1.2.md)
-- [开发进展报告](20261205进展.md)
-- [早期方案分析](20261205cg解析.md)
+本项目的 Android Wi-Fi 扫描页面与部分工程结构参考了 PortableDiag 的开源项目 **WiFi Scanner**：
+
+- 项目地址：<https://github.com/PortableDiag/WifiScanner>
+
+感谢 PortableDiag 的公开实现与文档。该参考项目未附带独立许可证文件，相关代码与资源的权利归原作者所有；本项目仅在其基础上进行面向 Wi-Fi 指纹定位的改造与扩展。
 
 ## 上传到 GitHub
 
